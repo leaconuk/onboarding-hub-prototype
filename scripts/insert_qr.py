@@ -43,16 +43,22 @@ def main() -> None:
     slide.shapes.add_picture(str(QR_PNG), left, top, width=width, height=width)
 
     if short_url and caption is not None:
-        box = slide.shapes.add_textbox(caption.left, caption.top + caption.height, caption.width, Pt(16))
+        # Break after the domain so the URL sits on two tidy lines under the caption.
+        host, _, rest = short_url.replace("https://", "").rstrip("/").partition("/")
+        lines = [host, "/" + rest] if rest else [host]
+        width = max(caption.width, Emu(int(914400 * 2.0)))
+        left = caption.left + (caption.width - width) // 2
+        box = slide.shapes.add_textbox(left, caption.top + caption.height, width, Pt(28))
         tf = box.text_frame
         tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
-        tf.word_wrap = True
-        p = tf.paragraphs[0]
-        p.alignment = caption.text_frame.paragraphs[0].alignment or PP_ALIGN.CENTER
-        run = p.add_run()
-        run.text = short_url
-        run.font.size = Pt(10)
-        run.font.color.rgb = RGBColor(0x64, 0x74, 0x8B)
+        tf.word_wrap = False
+        for i, line in enumerate(lines):
+            p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+            p.alignment = PP_ALIGN.CENTER
+            run = p.add_run()
+            run.text = line
+            run.font.size = Pt(10)
+            run.font.color.rgb = RGBColor(0x64, 0x74, 0x8B)
         print("Added short URL under the caption.")
 
     prs.save(str(dst))
